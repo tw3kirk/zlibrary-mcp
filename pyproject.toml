@@ -1,10 +1,10 @@
 [project]
-name = "zlibrary"
+name = "zlibrary-mcp"
 dynamic = ["version", "urls"]
-description = "Unofficial Z-Library API"
+description = "Z-Library MCP server for Claude — search books, booklists, and manage downloads"
 readme = "README.md"
-requires-python = ">=3.7"
-keywords = []
+requires-python = ">=3.10"
+keywords = ["zlibrary", "mcp", "claude", "books"]
 authors = [
     { name = "Akimitsu Mizuchi", email = "noise@acid.im" },
 ]
@@ -24,7 +24,11 @@ dependencies = [
   "beautifulsoup4",
   "bs4",
   "attrs",
+  "mcp[cli]>=1.0.0",
 ]
+
+[project.scripts]
+zlibrary-mcp = "zlibrary_mcp.server:main"
 
 [build-system]
 requires = [
