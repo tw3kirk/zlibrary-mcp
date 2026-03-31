@@ -1,222 +1,233 @@
-# zlibrary
-Update: Zlibrary is back to clearnet in Hydra mode, see #11.
+# zlibrary-mcp
 
+A [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that wraps the unofficial Z-Library API, letting Claude search for books, browse booklists, check download limits, and more.
 
-### Install  
-`pip install zlibrary`  
+## Available Tools
 
+| Tool | Description |
+|------|-------------|
+| `search_books` | Search for books by query with filters (year, language, extension, exact match) |
+| `full_text_search` | Search within the full text content of books |
+| `get_book` | Get detailed information about a specific book by its Z-Library ID |
+| `get_download_limits` | Check your daily download quota and remaining downloads |
+| `get_download_history` | Browse your download history with optional date filters |
+| `search_public_booklists` | Search community-created public booklists |
+| `search_private_booklists` | Search your own private booklists |
 
-### Example
+## Prerequisites
+
+- Python 3.10+
+- A Z-Library account (email and password)
+
+## Installation
+
+```bash
+# Clone the repository
+git clone https://github.com/tw3kirk/zlibrary-mcp.git
+cd zlibrary-mcp
+
+# Install with pip
+pip install .
+```
+
+Or install in development mode:
+
+```bash
+pip install -e .
+```
+
+## Configuration
+
+The server requires your Z-Library credentials as environment variables:
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `ZLIBRARY_EMAIL` | Yes | Your Z-Library account email |
+| `ZLIBRARY_PASSWORD` | Yes | Your Z-Library account password |
+| `ZLIBRARY_ONION` | No | Set to `true` to use Tor onion domains |
+| `ZLIBRARY_PROXY` | No | Proxy URL (e.g. `socks5://127.0.0.1:9050` for Tor) |
+
+## Using with Claude Desktop
+
+Add this to your Claude Desktop configuration file:
+
+- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "zlibrary": {
+      "command": "zlibrary-mcp",
+      "env": {
+        "ZLIBRARY_EMAIL": "your-email@example.com",
+        "ZLIBRARY_PASSWORD": "your-password"
+      }
+    }
+  }
+}
+```
+
+If you installed in a virtual environment or with `uv`, use the full path:
+
+```json
+{
+  "mcpServers": {
+    "zlibrary": {
+      "command": "/path/to/your/venv/bin/zlibrary-mcp",
+      "env": {
+        "ZLIBRARY_EMAIL": "your-email@example.com",
+        "ZLIBRARY_PASSWORD": "your-password"
+      }
+    }
+  }
+}
+```
+
+Or run it with `uvx` directly (no install needed):
+
+```json
+{
+  "mcpServers": {
+    "zlibrary": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/tw3kirk/zlibrary-mcp.git", "zlibrary-mcp"],
+      "env": {
+        "ZLIBRARY_EMAIL": "your-email@example.com",
+        "ZLIBRARY_PASSWORD": "your-password"
+      }
+    }
+  }
+}
+```
+
+## Using with Claude Code
+
+Add the MCP server to your Claude Code configuration:
+
+```bash
+claude mcp add zlibrary -- zlibrary-mcp \
+  -e ZLIBRARY_EMAIL=your-email@example.com \
+  -e ZLIBRARY_PASSWORD=your-password
+```
+
+## Using with Tor
+
+If you want to route traffic through Tor for privacy:
+
+1. Install and start the Tor service:
+   ```bash
+   sudo apt install tor
+   sudo systemctl enable --now tor
+   ```
+
+2. Configure the MCP server with onion mode and proxy:
+   ```json
+   {
+     "mcpServers": {
+       "zlibrary": {
+         "command": "zlibrary-mcp",
+         "env": {
+           "ZLIBRARY_EMAIL": "your-email@example.com",
+           "ZLIBRARY_PASSWORD": "your-password",
+           "ZLIBRARY_ONION": "true",
+           "ZLIBRARY_PROXY": "socks5://127.0.0.1:9050"
+         }
+       }
+     }
+   }
+   ```
+
+## Tool Details
+
+### search_books
+
+Search for books with optional filters.
+
+**Parameters:**
+- `query` (string, required) - Search query
+- `exact` (boolean) - Match exact phrase
+- `from_year` (integer) - Filter from year
+- `to_year` (integer) - Filter to year
+- `languages` (string[]) - Language filters (e.g. `["english", "french"]`)
+- `extensions` (string[]) - File type filters (e.g. `["pdf", "epub"]`)
+- `count` (integer) - Results per page (1-50, default 10)
+
+### full_text_search
+
+Search within book content.
+
+**Parameters:**
+- `query` (string, required) - Search query
+- `phrase` (boolean) - Match as exact phrase (needs 2+ words)
+- `words` (boolean) - Match individual words
+- `exact` (boolean) - Match exact terms in metadata
+- `from_year`, `to_year`, `languages`, `extensions`, `count` - Same as `search_books`
+
+### get_book
+
+Fetch full details for a specific book.
+
+**Parameters:**
+- `book_id` (string, required) - The Z-Library book ID
+
+### get_download_limits
+
+Returns your daily download quota, usage, remaining downloads, and reset time. No parameters.
+
+### get_download_history
+
+Browse your download history.
+
+**Parameters:**
+- `page` (integer) - Page number (default 1)
+- `date_from` (string) - Start date in `YYYY-MM-DD` format
+- `date_to` (string) - End date in `YYYY-MM-DD` format
+
+### search_public_booklists
+
+Search community booklists.
+
+**Parameters:**
+- `query` (string, required) - Search query
+- `count` (integer) - Results per page (default 10)
+- `order` (string) - Sort: `"popular"`, `"newest"`, or `"recent"`
+
+### search_private_booklists
+
+Search your own booklists. Same parameters as `search_public_booklists`.
+
+## Supported Languages
+
+The server accepts language names as strings. Common values: `english`, `french`, `german`, `spanish`, `russian`, `chinese`, `japanese`, `korean`, `arabic`, `portuguese`, `italian`, `dutch`, `polish`, `turkish`, `hindi`, and [many more](src/zlibrary/const.py).
+
+## Supported File Extensions
+
+`txt`, `pdf`, `fb2`, `epub`, `lit`, `mobi`, `rtf`, `djv`, `djvu`, `azw`, `azw3`
+
+## Python Library Usage
+
+The underlying Z-Library client can also be used directly as a Python library:
+
 ```python
 import zlibrary
 import asyncio
-
 
 async def main():
     lib = zlibrary.AsyncZlib()
-    # zlibrary requires a singlelogin account in order to access the website
     await lib.login(email, password)
 
-    # count: 10 results per set
     paginator = await lib.search(q="biology", count=10)
+    results = await paginator.next()
 
-    # fetching first result set (0 ... 10)
-    first_set = await paginator.next()
-    # fetching next result set (10 ... 20)
-    next_set = await paginator.next()
-    # get back to previous set (0 ... 10)
-    prev_set = await paginator.prev()
+    book = await results[0].fetch()
+    print(book)
 
-    # create a paginator of computer science with max count of 50
-    paginator = await lib.search(q="computer science", count=50)
-    # fetching results (0 ... 50)
-    next_set = await paginator.next()
-    # calling another next_set will fire up a request to fetch the next page
-    next_set = await paginator.next()
-
-    # get current result set
-    current_set = paginator.result
-    # current_set = [
-    #    {
-    #         'id': '123',
-    #         'isbn': '123',
-    #         'url': 'https://x.x/book/123',
-    #         'cover': 'https://x.x/2f.jpg',
-    #         'name': 'Numerical Python',
-    #         'publisher': 'No Fun Allowed LLC',
-    #         'publisher_url': 'https://x.x/s/?q=NoFunAllowedLLC',
-    #         'authors': [
-    #             {
-    #               'author': 'Ben Dover',
-    #               'author_url': 'https://x.x/g/Ben_Dover'
-    #             }
-    #         ],
-    #         'year': '2019',
-    #         'language': 'english',
-    #         'extension': 'PDF',
-    #         'size': ' 23.46 MB',
-    #         'rating': '5.0/5.0'
-    #    },
-    #    { 'id': '234', ... },
-    #    { 'id': '456', ... },
-    #    { 'id': '678', ... },
-    # ]
-
-    # switch pages explicitly
-    await paginator.next_page()
-
-    # here, no requests are being made: results are cached
-    await paginator.prev_page()
-    await paginator.next_page()
-
-    # retrieve specific book from list
-    book = await paginator.result[0].fetch()
-
-    # book = {
-    #     'url': 'https://x.x/book/123',
-    #     'name': 'Numerical Python',
-    #     'cover': 'https://x.x/2f.jpg',
-    #     'description': "Leverage the numerical and mathematical modules...",
-    #     'year': '2019',
-    #     'edition': '2',
-    #     'publisher': 'No Fun Allowed LLC',
-    #     'language': 'english',
-    #     'categories': 'Computers - Computer Science',
-    #     'categories_url': 'https://x.x/category/173/Computers-Computer-Science',
-    #     'extension': 'PDF',
-    #     'size': ' 23.46 MB',
-    #     'rating': '5.0/5.0',
-    #     'download_url': 'https://x.x/dl/123'
-    # }
-
-
-if __name__ == '__main__':
-    asyncio.run(main())
-```  
-
-
-### Search params
-```python
-from zlibrary import Language, Extension
-
-await lib.search(q="Deleuze", from_year=1976, to_year=2005,
-                 lang=[Language.ENGLISH, Language.RUSSIAN], extensions=[Extension.PDF, Extension.EPUB])
-
-await lib.full_text_search(q="The circuits of surveillance cameras are themselves part of the decor of simulacra",
-                           lang=[Language.ENGLISH], extensions=[Extension.PDF], phrase=True, exact=True)
-```  
-
-
-### Onion example
-You need to enable onion domains and set up a tor proxy before you can use the library.
-```python
-import zlibrary
-import asyncio
-
-
-async def main():
-    lib = zlibrary.AsyncZlib(onion=True, proxy_list=['socks5://127.0.0.1:9050'])
-    # 127.0.0.1:9050 is the default address:port of tor service
-    # tor website cannot be accessed without login
-    await lib.login(email, password)
-
-    # now you can use it as usual
-    paginator = await lib.search(q="biology", count=10)
-
-if __name__ == '__main__':
-    asyncio.run(main())
+asyncio.run(main())
 ```
 
-### Enable logging  
-Put anywhere in your code:  
+See the [zlibrary source](src/zlibrary/) for full API details.
 
-```python
-import logging
+## License
 
-logging.getLogger("zlibrary").addHandler(logging.StreamHandler())
-logging.getLogger("zlibrary").setLevel(logging.DEBUG)
-```  
-
-### Proxy support 
-```python
-
-# You can add multiple proxies in the chain:
-# proxy_list=[
-#    "http://login:password@addr:port",
-#    "socks4://addr:port",
-#    "socks5://addr:port"
-# ]
-
-lib = zlibrary.AsyncZlib(proxy_list=["socks5://127.0.0.1:9050"])
-
-await lib.login(email, password)
-await lib.init()
-
-```
-
-### Download history
-```python
-await lib.login(email, password)
-
-# get a paginator of download history
-dhistory = await lib.profile.download_history()
-# get current page
-first_page = dhistory.result
-# get next page (if any; returns [] if empty)
-await dhistory.next_page()
-# go back
-await dhistory.prev_page()
-# fetch a book
-book = await dhistory.result[0].fetch()
-```  
-
-### Download limits
-```python
-await lib.login(email, password)
-limit = await lib.profile.get_limits()
-# limit = { "daily_amount": x, "daily_allowed": x, "daily_remaining": x, "daily_reset": x }
-```  
-
-### Booklists
-```python
-await lib.login(email, password)
-# get booklists paginator
-bpage = await lib.profile.search_public_booklists(q="philosophy", count=10, order=zlibrary.OrderOptions.POPULAR)
-
-# get first 10 booklists
-first_set = await bpage.next()
-# get one booklist
-booklist = first_set[0]
-# get booklist data
-booklist_data = await booklist.fetch()
-# booklist_data = { 'name': 'VVV', url: 'YYY' }
-
-# get first 10 books from the booklist
-book_set = await booklist.next()
-# fetch a book
-book = await book_set[0].fetch()
-
-# fetch personal booklists
-bpage = await lib.profile.search_private_booklists(q="")
-```  
-
-### Set up a tor service
-`sudo apt install tor obfs4proxy` or `yay -S tor obfs4proxy` for Arch  
-`sudo systemctl enable --now tor`
-
-If tor is blocked in your country, you also need to edit /etc/tor/torrc and set up bridges for it to work properly.
-
-**HOW TO REQUEST BRIDGES**  
-Using gmail, send an email to `bridges@torproject.org` with the following content: `get transport obfs4`  
-
-Shortly after you should receive a reply with bridges.
-
-Edit /etc/tor/torrc to enable and add your bridges:
-```
-UseBridges 1
-ClientTransportPlugin obfs4 exec /usr/bin/obfs4proxy
-<INSERT YOUR BRIDGES HERE>
-```
-
-Restart tor service:
-`sudo systemctl restart tor`
+GPLv3
